@@ -1,0 +1,57 @@
+# Heltec WiFi LoRa 32 V2 - proxy Bluetooth actif dedie a la Docan
+# Etape 1 : pas de LoRa, pas d'OLED, pas de serveur web
+# secrets.yaml requis : wifi_ssid, wifi_password, ota_pswd
+# Attention : API non chiffree (choix pour un reseau ferme)
+
+esphome:
+  name: heltec-btproxy-docan
+  friendly_name: Proxy BT Docan
+
+esp32:
+  board: heltec_wifi_lora_32_V2
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+
+ota:
+  - platform: esphome
+    password: !secret ota_pswd
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+esp32_ble_tracker:
+
+bluetooth_proxy:
+  active: true
+  connection_slots: 1
+
+debug:
+  update_interval: 30s
+
+sensor:
+  - platform: debug
+    free:
+      name: "Mémoire libre"
+    block:
+      name: "Plus grand bloc libre"
+    loop_time:
+      name: "Temps de boucle"
+  - platform: wifi_signal
+    name: "Signal Wi-Fi"
+    update_interval: 60s
+  - platform: uptime
+    name: "Uptime"
+
+text_sensor:
+  - platform: debug
+    reset_reason:
+      name: "Cause du redémarrage"
+
+button:
+  - platform: restart
+    name: "Redémarrer"
