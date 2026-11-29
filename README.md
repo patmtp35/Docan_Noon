@@ -13,6 +13,9 @@ Tout ce qui touche à la batterie Docan DO-NOON (2026).
 | Adaptateur CAN | DSD TECH SH-C30G (USB-CAN isolé) |
 | Onduleur | Victron MultiPlus-II 48/3000 |
 
+## Application smartphone (Android)
+**Sur Android, il faut absolument utiliser l'application BMS Insight** (retour d'expérience sur cette installation).
+
 ## État au 29/11/2026
 | Sujet | État |
 |---|---|
