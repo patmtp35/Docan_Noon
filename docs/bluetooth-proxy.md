@@ -3,22 +3,59 @@
 **But :** lire le BMS dans Home Assistant avec l'intégration
 [BMS BLE](https://github.com/patman15/BMS_BLE-HA), en particulier les tensions de cellules.
 
-- Carte : Heltec WiFi LoRa 32 V2. LoRa et écran non utilisés à ce stade.
+- Carte : Heltec WiFi LoRa 32 V2, placée juste au-dessus de la batterie. LoRa non utilisé.
 - Configuration : [`esphome/heltec-btproxy-docan.yaml`](../esphome/heltec-btproxy-docan.yaml)
 - BMS BLE : prise en charge Daren à partir de la version 2.18.0 (Home Assistant 2026.8 ou plus récent).
 - L'API ESPHome de cette configuration **n'est pas chiffrée** (choix pour un réseau fermé).
   Tout client qui atteint l'API pourrait utiliser le proxy actif. Adaptez selon votre réseau.
 
-## État au 29/11/2026
-Firmware compilé avec ESPHome 2026.11.1 et flashé : démarrage et connexion Wi-Fi réussis.
-Réception de la batterie par ce proxy, connexion et lecture : **pas encore testées**.
-Compatibilité de BMS BLE avec cette batterie : non prouvée.
+## Résultats au 01/12/2026 (11 h)
+Compilé avec ESPHome 2026.11.1. Intégration BMS BLE 2.20.0, Home Assistant 2026.11.3.
+
+| Point | Constat |
+|---|---|
+| Ajout dans BMS BLE | Réussi le 29/11 au soir |
+| Cellules | 16 tensions (attribut `cell_voltages` du capteur d'écart) |
+| Comparaison avec le CAN (29/11) | Somme des cellules 52,785 V, tension CAN 52,78 V ; SOC 43 % des deux côtés |
+| Courant (30/11) | Même sens (charge positive). Moyennes horaires à environ 0,6 A près ; écarts ponctuels jusqu'à environ 11 A |
+| Capacité | 329 Ah en Bluetooth contre 314 Ah en CAN : le CAN reste la référence |
+| Températures | Le capteur « température » de BMS BLE moyenne 6 sondes, MOSFET et ambiante comprises : ce n'est pas la température des cellules |
+| Proxy avec écran, depuis le 30/11 à 19 h 37 | Environ 15 h sans redémarrage ; une indisponibilité d'environ 16 s des capteurs du proxy dans HA, sans redémarrage |
+| Signal Wi-Fi (depuis le 30/11 à 20 h) | Entre -60 et -49 dBm |
+| Mémoire libre | Environ 108 Ko en moyenne, minimum 95 Ko |
+| CAN pendant la même période | 1 module en ligne en continu ; aucune alarme à 11 h (historique des alarmes non relu) |
+| Écart entre cellules (30/11 20 h au 01/12 11 h) | Moyennes horaires entre 3 et 31 mV ; pointe à 81 mV |
+
+**Pas encore validé :** les 48 h complètes, et la reconnexion de l'application du téléphone après
+désactivation de l'intégration. Tant que Home Assistant est connecté en Bluetooth, l'application
+ne pourra probablement pas se connecter (non testé).
+
+Ces essais portent sur une seule batterie. Ils ne prouvent pas la compatibilité d'un autre modèle ou firmware.
+
+## Écran OLED
+L'écran affiche `CHARGE`, `DECHARGE` ou `REPOS` (entre -20 et +20 W), puis les watts et les ampères.
+
+- Les valeurs viennent de **Home Assistant par le Wi-Fi** (ici, capteurs du GX), pas du Bluetooth :
+  l'écran ne dépend pas de l'intégration BMS BLE.
+- Brochage V2 : SDA = GPIO4, SCL = GPIO15, reset = GPIO16.
+- Gardez `frequency: 400kHz` sur le bus I2C. Temps de boucle relevé :
+
+| Configuration | Temps de boucle |
+|---|---|
+| Sans écran | environ 18 à 23 ms |
+| Écran, vitesse I2C par défaut | environ 245 ms |
+| Écran, 400 kHz | environ 60 ms |
+
+- `PAS DE DONNEES` s'affiche sans client API ou sans valeur. Une valeur figée à la source, ou un autre
+  client API connecté sans Home Assistant, ne sont pas détectés.
+- L'écran reste allumé en permanence : risque de marquage de l'OLED à long terme.
+- La police Roboto est téléchargée à la compilation.
 
 ## Tests prévus (seuils choisis pour ce projet)
 1. Proxy seul à son emplacement pendant 1 h : aucun redémarrage, Wi-Fi meilleur que -70 dBm.
 2. Signal Bluetooth de la batterie, de préférence au-dessus de -75 dBm.
 3. Ajout dans BMS BLE : connexion et données reçues.
-4. 16 tensions de cellules (attribut `cell_voltages` du capteur d'écart, si disponible).
+4. 16 tensions de cellules.
 5. Comparaison avec le CAN : tension, SOC, courant et son signe, cellules mini/maxi, températures, capacité.
 6. 48 h sans redémarrage inexpliqué ni baisse continue de la mémoire libre.
 7. Désactivation de l'intégration : l'application du téléphone doit se reconnecter.

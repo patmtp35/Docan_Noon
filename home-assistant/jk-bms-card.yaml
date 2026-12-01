@@ -1,0 +1,69 @@
+type: custom:jk-bms-card
+title: "Docan DO-NOON | 314 Ah"
+layout: core-reactor
+bmsModel: jk
+prefix: docan_na
+cellCount: 16
+cellColumns: 2
+cellLayout: incremental
+deltaVoltageUnit: mV
+deltaWarningMv: 30
+tempSensorsCount: 4
+socDecimals: 0
+customDecimals: 0
+titleAction: more-info
+showTitle: true
+showButtons: false
+showMain: true
+showMainStats: true
+showCondensed: true
+showCells: true
+showResistances: false
+showCardVersion: true
+cells:
+  - sensor.docan_cellule_01
+  - sensor.docan_cellule_02
+  - sensor.docan_cellule_03
+  - sensor.docan_cellule_04
+  - sensor.docan_cellule_05
+  - sensor.docan_cellule_06
+  - sensor.docan_cellule_07
+  - sensor.docan_cellule_08
+  - sensor.docan_cellule_09
+  - sensor.docan_cellule_10
+  - sensor.docan_cellule_11
+  - sensor.docan_cellule_12
+  - sensor.docan_cellule_13
+  - sensor.docan_cellule_14
+  - sensor.docan_cellule_15
+  - sensor.docan_cellule_16
+entities:
+  # CAN (via Venus OS)
+  total_voltage: sensor.pylontech_battery_id_512_tension_du_bus_cc
+  current: sensor.pylontech_battery_id_512_courant_du_bus_cc
+  power: sensor.pylontech_battery_id_512_puissance
+  state_of_charge: sensor.pylontech_battery_id_512_charge
+  total_battery_capacity_setting: sensor.pylontech_battery_id_512_capacite
+  min_cell_voltage: sensor.pylontech_battery_id_512_tension_minimale_de_la_cellule
+  max_cell_voltage: sensor.pylontech_battery_id_512_tension_maximale_de_la_cellule
+  # Bluetooth (BMS BLE) : remplacez VOTRE_BMS par le prefixe de vos entites
+  charging_cycles: sensor.VOTRE_BMS_cycles
+  delta_cell_voltage: sensor.VOTRE_BMS_delta_cell_voltage
+  # Capteurs template personnels (definitions non publiees)
+  temperature_sensor_1: sensor.docan_temperature_cellules_1
+  temperature_sensor_2: sensor.docan_temperature_cellules_2
+  temperature_sensor_3: sensor.docan_temperature_cellules_3
+  temperature_sensor_4: sensor.docan_temperature_cellules_4
+  power_tube_temperature: sensor.docan_temperature_mosfet
+  average_cell_voltage: sensor.docan_tension_moyenne_cellules
+  charging_power: sensor.docan_puissance_de_charge
+  discharging_power: sensor.docan_puissance_de_decharge
+  capacity_remaining: sensor.docan_capacite_restante_calculee
+grid_options:
+  columns: full
+card_mod:
+  style: |
+    .top-section > div:nth-of-type(1) .node-label, .top-section > div:nth-of-type(3) .node-label { visibility: hidden; position: relative; }
+    .top-section > div:nth-of-type(1) .node-label::after, .top-section > div:nth-of-type(3) .node-label::after { visibility: visible; position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+    .top-section > div:nth-of-type(1) .node-label::after { content: "Charge"; }
+    .top-section > div:nth-of-type(3) .node-label::after { content: "Décharge"; }

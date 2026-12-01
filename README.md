@@ -16,11 +16,14 @@ Tout ce qui touche à la batterie Docan DO-NOON (2026).
 ## Application smartphone (Android)
 **Sur Android, il faut absolument utiliser l'application BMS Insight** (retour d'expérience sur cette installation).
 
-## État au 29/11/2026
+## État au 01/12/2026
 | Sujet | État |
 |---|---|
 | Liaison CAN avec Venus OS | Fonctionne : [détails](docs/can-victron.md) |
-| Proxy Bluetooth ESPHome | Compilé, flashé, démarre et rejoint le Wi-Fi : [détails](docs/bluetooth-proxy.md) |
-| Lecture du BMS en Bluetooth dans Home Assistant | **Pas encore testée** |
+| Proxy Bluetooth ESPHome (Heltec V2) | Fonctionne : [détails](docs/bluetooth-proxy.md) |
+| Lecture du BMS en Bluetooth dans Home Assistant | Fonctionne, 16 tensions de cellules lues ; **essai de 48 h en cours** |
+| Écran du Heltec (W et A) | Fonctionne : [détails](docs/bluetooth-proxy.md#écran-oled) |
+| Cellules et carte dans Home Assistant | [détails](docs/home-assistant.md) |
 
 **Règle :** le CAN est la seule source pour le pilotage et la sécurité. Le Bluetooth ne sert qu'à la surveillance.
+Rien n'est écrit dans le BMS.

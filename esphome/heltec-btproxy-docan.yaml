@@ -1,5 +1,7 @@
 # Heltec WiFi LoRa 32 V2 - proxy Bluetooth actif dedie a la Docan
-# Etape 1 : pas de LoRa, pas d'OLED, pas de serveur web
+# LoRa non utilise, pas de serveur web
+# Ecran OLED : puissance et courant batterie, lus dans Home Assistant
+# (adaptez les entity_id sensor.gx_device_dc_battery_* a votre installation)
 # secrets.yaml requis : wifi_ssid, wifi_password, ota_pswd
 # Attention : API non chiffree (choix pour un reseau ferme)
 
@@ -15,6 +17,7 @@ esp32:
 logger:
 
 api:
+  id: api_server
 
 ota:
   - platform: esphome
@@ -46,6 +49,12 @@ sensor:
     update_interval: 60s
   - platform: uptime
     name: "Uptime"
+  - platform: homeassistant
+    id: bat_w
+    entity_id: sensor.gx_device_dc_battery_power
+  - platform: homeassistant
+    id: bat_a
+    entity_id: sensor.gx_device_dc_battery_current
 
 text_sensor:
   - platform: debug
@@ -55,3 +64,39 @@ text_sensor:
 button:
   - platform: restart
     name: "Redémarrer"
+
+i2c:
+  sda: GPIO4
+  scl: GPIO15
+  frequency: 400kHz   # sans cette ligne : temps de boucle d'environ 245 ms
+
+font:
+  - file: "gfonts://Roboto"
+    id: f_titre
+    size: 14
+  - file: "gfonts://Roboto"
+    id: f_watts
+    size: 28
+  - file: "gfonts://Roboto"
+    id: f_amps
+    size: 18
+
+display:
+  - platform: ssd1306_i2c
+    id: oled
+    model: "SSD1306 128x64"
+    address: 0x3C
+    reset_pin: GPIO16
+    contrast: 40%
+    update_interval: 2s
+    lambda: |-
+      float p = id(bat_w).state;
+      float a = id(bat_a).state;
+      if (!id(api_server).is_connected() || isnan(p) || isnan(a)) {
+        it.print(64, 24, id(f_titre), TextAlign::TOP_CENTER, "PAS DE DONNEES");
+        return;
+      }
+      const char *sens = p > 20 ? "CHARGE" : (p < -20 ? "DECHARGE" : "REPOS");
+      it.print(64, 0, id(f_titre), TextAlign::TOP_CENTER, sens);
+      it.printf(64, 15, id(f_watts), TextAlign::TOP_CENTER, "%.0f W", fabsf(p));
+      it.printf(64, 44, id(f_amps), TextAlign::TOP_CENTER, "%.1f A", fabsf(a));
