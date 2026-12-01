@@ -15,6 +15,7 @@ Tout ce qui touche à la batterie Docan DO-NOON (2026).
 
 ## Application smartphone (Android)
 **Sur Android, il faut absolument utiliser l'application BMS Insight** (retour d'expérience sur cette installation).
+Fichier et empreinte : [app/](app/README.md).
 
 ## État au 01/12/2026
 | Sujet | État |
