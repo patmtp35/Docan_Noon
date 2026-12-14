@@ -33,10 +33,19 @@ ne pourra probablement pas se connecter (non testé).
 Ces essais portent sur une seule batterie. Ils ne prouvent pas la compatibilité d'un autre modèle ou firmware.
 
 ## Écran OLED
-L'écran affiche `CHARGE`, `DECHARGE` ou `REPOS` (entre -20 et +20 W), puis les watts et les ampères.
+L'écran a 3 pages, que le bouton **PRG** (GPIO0) fait défiler :
 
-- Les valeurs viennent de **Home Assistant par le Wi-Fi** (ici, capteurs du GX), pas du Bluetooth :
-  l'écran ne dépend pas de l'intégration BMS BLE.
+| Page | Contenu | Source dans Home Assistant |
+|---|---|---|
+| 1 | `CHARGE`, `DECHARGE` ou `REPOS` (entre -20 et +20 W), puis watts et ampères **signés** : `+` quand la batterie se charge, `-` quand elle se décharge | GX (convention Victron) |
+| 2 | Charge (SOC) et tension | BMS BLE |
+| 3 | Cellules la plus haute et la plus basse, avec leur numéro, et l'écart | BMS BLE (entités `Highest/Lowest cell voltage`, désactivées par défaut) |
+
+- **Appui court** (< 0,8 s) : page suivante, ou rallumage si l'écran est éteint.
+- **Appui long** (1 à 5 s) : écran éteint ou rallumé.
+- Le bouton RST redémarre la carte. Ne maintenez pas PRG enfoncé en branchant la carte (mode flashage).
+- Les valeurs viennent de **Home Assistant par le Wi-Fi**. La page 1 ne dépend pas de l'intégration
+  BMS BLE ; les pages 2 et 3 affichent `BMS INDISPONIBLE` si elle ne répond plus.
 - Brochage V2 : SDA = GPIO4, SCL = GPIO15, reset = GPIO16.
 - Gardez `frequency: 400kHz` sur le bus I2C. Temps de boucle relevé :
 

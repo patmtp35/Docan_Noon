@@ -1,7 +1,18 @@
 # Heltec WiFi LoRa 32 V2 - proxy Bluetooth actif dedie a la Docan
 # LoRa non utilise, pas de serveur web
-# Ecran OLED : puissance et courant batterie, lus dans Home Assistant
-# (adaptez les entity_id sensor.gx_device_dc_battery_* a votre installation)
+# Ecran OLED : 3 pages, valeurs lues dans Home Assistant par le Wi-Fi
+#   page 1 : puissance et courant batterie, signes (+ = charge, - = decharge, convention GX)
+#   page 2 : charge (SOC) et tension du BMS
+#   page 3 : cellules la plus haute et la plus basse (avec leur numero) et l'ecart
+# Bouton PRG (GPIO0)
+#   appui court (< 0,8 s) : page suivante (ou rallumage si l'ecran est eteint)
+#   appui long (1 a 5 s)  : ecran eteint / rallume
+# Le bouton RST redemarre la carte, il n'est pas programmable.
+# Ne pas maintenir PRG enfonce en branchant la carte (mode flashage).
+# Adaptez les entity_id a votre installation :
+#   sensor.gx_device_dc_battery_*  : GX Victron
+#   sensor.mon_bms_*               : entites BMS BLE de votre batterie
+#   (highest/lowest_cell_voltage sont desactivees par defaut dans BMS BLE)
 # secrets.yaml requis : wifi_ssid, wifi_password, ota_pswd
 # Attention : API non chiffree (choix pour un reseau ferme)
 
@@ -36,6 +47,14 @@ bluetooth_proxy:
 debug:
   update_interval: 30s
 
+globals:
+  - id: page
+    type: int
+    initial_value: "0"
+  - id: ecran_on
+    type: bool
+    initial_value: "true"
+
 sensor:
   - platform: debug
     free:
@@ -49,17 +68,79 @@ sensor:
     update_interval: 60s
   - platform: uptime
     name: "Uptime"
+  # Page 1 : GX
   - platform: homeassistant
     id: bat_w
     entity_id: sensor.gx_device_dc_battery_power
   - platform: homeassistant
     id: bat_a
     entity_id: sensor.gx_device_dc_battery_current
+  # Page 2 : BMS BLE
+  - platform: homeassistant
+    id: bms_soc
+    entity_id: sensor.mon_bms_batterie
+  - platform: homeassistant
+    id: bms_v
+    entity_id: sensor.mon_bms_tension
+  # Page 3 : BMS BLE
+  - platform: homeassistant
+    id: cell_hi
+    entity_id: sensor.mon_bms_highest_cell_voltage
+  - platform: homeassistant
+    id: cell_lo
+    entity_id: sensor.mon_bms_lowest_cell_voltage
+  - platform: homeassistant
+    id: cell_delta
+    entity_id: sensor.mon_bms_delta_cell_voltage
 
 text_sensor:
   - platform: debug
     reset_reason:
       name: "Cause du redémarrage"
+  # numero de cellule : attribut "cell_number" (texte du type "[1]")
+  - platform: homeassistant
+    id: cell_hi_n
+    entity_id: sensor.mon_bms_highest_cell_voltage
+    attribute: cell_number
+  - platform: homeassistant
+    id: cell_lo_n
+    entity_id: sensor.mon_bms_lowest_cell_voltage
+    attribute: cell_number
+
+binary_sensor:
+  - platform: gpio
+    id: bouton_prg
+    pin:
+      number: GPIO0
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+    filters:
+      - delayed_on: 30ms
+    on_click:
+      - min_length: 50ms
+        max_length: 800ms
+        then:
+          - lambda: |-
+              if (!id(ecran_on)) {
+                id(ecran_on) = true;
+                id(oled).turn_on();
+              } else {
+                id(page) = (id(page) + 1) % 3;
+              }
+              id(oled).update();
+      - min_length: 1000ms
+        max_length: 5s
+        then:
+          - lambda: |-
+              id(ecran_on) = !id(ecran_on);
+              if (id(ecran_on)) {
+                id(oled).turn_on();
+                id(oled).update();
+              } else {
+                id(oled).turn_off();
+              }
 
 button:
   - platform: restart
@@ -68,9 +149,12 @@ button:
 i2c:
   sda: GPIO4
   scl: GPIO15
-  frequency: 400kHz   # sans cette ligne : temps de boucle d'environ 245 ms
+  frequency: 400kHz
 
 font:
+  - file: "gfonts://Roboto"
+    id: f_petit
+    size: 10
   - file: "gfonts://Roboto"
     id: f_titre
     size: 14
@@ -90,13 +174,57 @@ display:
     contrast: 40%
     update_interval: 2s
     lambda: |-
-      float p = id(bat_w).state;
-      float a = id(bat_a).state;
-      if (!id(api_server).is_connected() || isnan(p) || isnan(a)) {
+      if (!id(ecran_on)) return;
+      if (!id(api_server).is_connected()) {
         it.print(64, 24, id(f_titre), TextAlign::TOP_CENTER, "PAS DE DONNEES");
         return;
       }
-      const char *sens = p > 20 ? "CHARGE" : (p < -20 ? "DECHARGE" : "REPOS");
-      it.print(64, 0, id(f_titre), TextAlign::TOP_CENTER, sens);
-      it.printf(64, 15, id(f_watts), TextAlign::TOP_CENTER, "%.0f W", fabsf(p));
-      it.printf(64, 44, id(f_amps), TextAlign::TOP_CENTER, "%.1f A", fabsf(a));
+      it.printf(127, 0, id(f_petit), TextAlign::TOP_RIGHT, "%d/3", id(page) + 1);
+
+      if (id(page) == 0) {
+        float p = id(bat_w).state;
+        float a = id(bat_a).state;
+        if (isnan(p) || isnan(a)) {
+          it.print(64, 24, id(f_titre), TextAlign::TOP_CENTER, "PAS DE DONNEES");
+          return;
+        }
+        // Convention GX : + = la batterie se charge, - = elle se decharge
+        const char *sens = p > 20 ? "CHARGE" : (p < -20 ? "DECHARGE" : "REPOS");
+        it.print(64, 0, id(f_titre), TextAlign::TOP_CENTER, sens);
+        if (fabsf(p) < 0.5f) p = 0.0f;
+        if (fabsf(a) < 0.05f) a = 0.0f;
+        it.printf(64, 15, id(f_watts), TextAlign::TOP_CENTER, p == 0.0f ? "0 W" : "%+.0f W", p);
+        it.printf(64, 44, id(f_amps), TextAlign::TOP_CENTER, a == 0.0f ? "0.0 A" : "%+.1f A", a);
+
+      } else if (id(page) == 1) {
+        float s = id(bms_soc).state;
+        float v = id(bms_v).state;
+        if (isnan(s) || isnan(v)) {
+          it.print(64, 24, id(f_titre), TextAlign::TOP_CENTER, "BMS INDISPONIBLE");
+          return;
+        }
+        it.print(64, 0, id(f_titre), TextAlign::TOP_CENTER, "BATTERIE");
+        it.printf(64, 15, id(f_watts), TextAlign::TOP_CENTER, "%.0f %%", s);
+        it.printf(64, 44, id(f_amps), TextAlign::TOP_CENTER, "%.2f V", v);
+
+      } else {
+        float hi = id(cell_hi).state;
+        float lo = id(cell_lo).state;
+        float d = id(cell_delta).state;
+        if (isnan(hi) || isnan(lo) || isnan(d)) {
+          it.print(64, 24, id(f_titre), TextAlign::TOP_CENTER, "BMS INDISPONIBLE");
+          return;
+        }
+        std::string nh = id(cell_hi_n).state;
+        std::string nl = id(cell_lo_n).state;
+        for (auto *s : {&nh, &nl}) {
+          s->erase(std::remove(s->begin(), s->end(), '['), s->end());
+          s->erase(std::remove(s->begin(), s->end(), ']'), s->end());
+        }
+        if (nh.empty()) nh = "?";
+        if (nl.empty()) nl = "?";
+        it.print(0, 0, id(f_titre), TextAlign::TOP_LEFT, "CELLULES");
+        it.printf(0, 20, id(f_titre), TextAlign::TOP_LEFT, "Haute n%s  %.3f V", nh.c_str(), hi);
+        it.printf(0, 38, id(f_titre), TextAlign::TOP_LEFT, "Basse n%s  %.3f V", nl.c_str(), lo);
+        it.printf(0, 52, id(f_petit), TextAlign::TOP_LEFT, "Ecart %.0f mV", d * 1000.0f);
+      }
