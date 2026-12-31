@@ -11,7 +11,7 @@
 
 ## Mise à jour du 31/12/2026
 - Essai de 48 h **validé**.
-- BMS BLE passé en [3.0.0](https://github.com/patman15/BMS_BLE-HA/releases/tag/3.0.0) le 29/12 : **Home Assistant 2026.12.2 ou plus récent** est requis. Lisez la note de compatibilité de cette version avant de mettre à jour.
+- BMS BLE passé en 3.0.0 le 29/12, puis [3.0.1](https://github.com/patman15/BMS_BLE-HA/releases/tag/3.0.1) (correctif de migration du capteur d'énergie `cycle_capacity`). Depuis la [3.0.0](https://github.com/patman15/BMS_BLE-HA/releases/tag/3.0.0), **Home Assistant 2026.12.2 ou plus récent** est requis. Lisez la note de compatibilité de cette version avant de mettre à jour.
 - Les sondes de température sont maintenant des capteurs séparés (4 sondes de cellules, MOSFET, ambiante), désactivés par défaut.
 - Les identifiants d'entités ont changé sur cette installation : contrôlez vos assistants « template » après la mise à jour.
 - L'attribut `cell_voltages` du capteur d'écart existe toujours.
