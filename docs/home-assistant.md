@@ -23,6 +23,10 @@ Disponibilité :
 Quand l'intégration est désactivée, ces capteurs passent en « indisponible » (constaté).
 La numérotation suit l'ordre de la liste ; sa correspondance avec les cellules physiques n'est pas vérifiée.
 
+## Températures
+Depuis BMS BLE 3.0.0, l'intégration fournit un capteur par sonde (4 sondes de cellules, MOSFET, ambiante), désactivés par défaut.
+Activez-les dans Home Assistant : des assistants « template » ne sont plus nécessaires pour les températures.
+
 ## Carte
 Carte personnalisée [jk-bms-card](https://github.com/Pho3niX90/jk-bms-card) (v1.2.24), disposition `core-reactor` :
 [`home-assistant/jk-bms-card.yaml`](../home-assistant/jk-bms-card.yaml).
